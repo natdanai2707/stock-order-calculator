@@ -350,7 +350,7 @@
     <!-- Interval input -->
     <div class="interval-row">
       <label>สั่งทุก</label>
-      <input class="interval-inp" id="intervalWeeks" type="number" value="4" min="1" max="52" step="1">
+      <input class="interval-inp" id="intervalWeeks" type="number" value="13" min="1" max="52" step="1">
       <span class="interval-unit">สัปดาห์</span>
       <span class="safety-badge">⚠️ Safety stock คงที่ 1 สัปดาห์</span>
     </div>
@@ -600,7 +600,7 @@ function buildEOQChart() {
 
 // ─── PART 2: ORDER QUANTITY ──────────────────────────────────────────────────
 function recalcPart2() {
-  const interval     = n('intervalWeeks', 4);
+  const interval     = n('intervalWeeks', 13);
   const costPerUnit  = n('costPerUnit',   0);
   const shippingCost = n('shippingCost',  0);
 
