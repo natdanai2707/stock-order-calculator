@@ -608,25 +608,21 @@ function recalcPart2() {
   let totalQty = 0, totalValue = 0;
 
   rows.forEach(tr => {
-    const inputs   = tr.querySelectorAll('input');
-    const sales    = parseFloat(inputs[1].value) || 0;
-    const stock    = parseFloat(inputs[2].value) || 0;
+    const inputs      = tr.querySelectorAll('input');
+    const sales       = parseFloat(inputs[1].value) || 0;
+    const stock       = parseFloat(inputs[2].value) || 0;
+    const neededInput = tr.querySelector('.td-needed');
 
-    const needed      = (sales / 4.33) * (interval + 1);   // include 1-week safety
+    // Auto-calculate ต้องการทั้งหมด จาก formula (เขียนทับเสมอ เพื่อ sync กับ ยอดขาย/interval)
+    const neededCalc  = Math.ceil((sales / 4.33) * (interval + 1));
+    neededInput.value = neededCalc > 0 ? neededCalc : 0;
+
+    const needed      = parseFloat(neededInput.value) || 0;
     const orderMore   = Math.max(0, needed - stock);
     const orderCeiled = Math.ceil(orderMore);
-    const neededCeil  = Math.ceil(needed);
     const orderValue  = orderCeiled * costPerUnit;
 
-    tr.querySelector('.td-needed').textContent = neededCeil > 0 ? fmt(neededCeil) : '—';
-
-    if (orderCeiled <= 0) {
-      tr.querySelector('.td-order').innerHTML = '<span class="tag-none">—</span>';
-      tr.querySelector('.td-value').innerHTML = '<span class="tag-none">—</span>';
-    } else {
-      tr.querySelector('.td-order').innerHTML = `<span class="tag-order">${fmt(orderCeiled)}</span>`;
-      tr.querySelector('.td-value').innerHTML = `<span class="tag-value">฿${fmtB(orderValue)}</span>`;
-    }
+    updateOrderCells(tr, orderCeiled, orderValue);
 
     totalQty   += orderCeiled;
     totalValue += orderCeiled * costPerUnit;
@@ -635,6 +631,46 @@ function recalcPart2() {
   const shipping    = totalQty > 0 ? shippingCost : 0;
   const totalInvest = totalValue + shipping;
 
+  document.getElementById('sumQty').textContent      = totalQty   > 0 ? fmt(totalQty)      : '—';
+  document.getElementById('sumValue').textContent    = totalValue > 0 ? fmtB(totalValue)   : '—';
+  document.getElementById('sumShipping').textContent = totalQty   > 0 ? fmtB(shippingCost) : '—';
+  document.getElementById('sumTotal').textContent    = totalValue > 0 ? fmtB(totalInvest)  : '—';
+}
+
+// ─── UPDATE ORDER CELLS (shared helper) ─────────────────────────────────────
+function updateOrderCells(tr, orderCeiled, orderValue) {
+  if (orderCeiled <= 0) {
+    tr.querySelector('.td-order').innerHTML = '<span class="tag-none">—</span>';
+    tr.querySelector('.td-value').innerHTML = '<span class="tag-none">—</span>';
+  } else {
+    tr.querySelector('.td-order').innerHTML = `<span class="tag-order">${fmt(orderCeiled)}</span>`;
+    tr.querySelector('.td-value').innerHTML = `<span class="tag-value">฿${fmtB(orderValue)}</span>`;
+  }
+}
+
+// ─── RECALC SINGLE ROW WHEN USER EDITS ต้องการทั้งหมด ───────────────────────
+function recalcRowFromNeeded(input) {
+  const costPerUnit  = n('costPerUnit',  0);
+  const shippingCost = n('shippingCost', 0);
+  const tr           = input.closest('tr');
+  const stock        = parseFloat(tr.querySelectorAll('input')[2].value) || 0;
+  const needed       = parseFloat(input.value) || 0;
+  const orderCeiled  = Math.ceil(Math.max(0, needed - stock));
+  const orderValue   = orderCeiled * costPerUnit;
+
+  updateOrderCells(tr, orderCeiled, orderValue);
+
+  // Resum totals
+  let totalQty = 0, totalValue = 0;
+  document.querySelectorAll('#skuBody tr').forEach(r => {
+    const stk  = parseFloat(r.querySelectorAll('input')[2].value) || 0;
+    const ned  = parseFloat(r.querySelector('.td-needed').value) || 0;
+    const qty  = Math.ceil(Math.max(0, ned - stk));
+    totalQty   += qty;
+    totalValue += qty * costPerUnit;
+  });
+  const shipping    = totalQty > 0 ? shippingCost : 0;
+  const totalInvest = totalValue + shipping;
   document.getElementById('sumQty').textContent      = totalQty   > 0 ? fmt(totalQty)      : '—';
   document.getElementById('sumValue').textContent    = totalValue > 0 ? fmtB(totalValue)   : '—';
   document.getElementById('sumShipping').textContent = totalQty   > 0 ? fmtB(shippingCost) : '—';
@@ -658,7 +694,7 @@ function createRow(name, sales, stock) {
     <td><input type="text"   value="${name}"  placeholder="ชื่อ SKU"  oninput="recalcPart2()"></td>
     <td class="r"><input type="number" class="num-inp" value="${sales}" min="0" step="1" oninput="recalcPart2()"></td>
     <td class="r"><input type="number" class="num-inp" value="${stock}" min="0" step="1" oninput="recalcPart2()"></td>
-    <td class="r td-needed">—</td>
+    <td class="r"><input type="number" class="num-inp td-needed" min="0" step="1" value="0" oninput="recalcRowFromNeeded(this)"></td>
     <td class="r td-order">—</td>
     <td class="r td-value">—</td>
     <td style="text-align:center">
